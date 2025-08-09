@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Juego de Memoria</title>
+<style>
+  body {
+    background-color: #2b2b2b;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 0;
+  }
+  .controls {
+    margin: 15px 0;
+  }
+  button {
+    background-color: pink;
+    border: none;
+    padding: 8px 12px;
+    margin: 5px;
+    border-radius: 6px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover {
+    opacity: 0.85;
+  }
+  .game-board {
+    display: grid;
+    justify-content: center;
+    gap: 10px;
+    margin: auto;
+    padding: 15px;
+    background-color: #3b3b3b;
+    border-radius: 10px;
+    max-width: 90vw;
+  }
+  .card {
+    position: relative;
+    width: 80px;
+    height: 100px;
+    perspective: 600px;
+  }
+  .card-inner {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    transition: transform 0.6s;
+    transform-style: preserve-3d;
+    cursor: pointer;
+  }
+  .card.flipped .card-inner {
+    transform: rotateY(180deg);
+    border: 3px solid pink;
+    border-radius: 5px;
+  }
+  .card-front, .card-back {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    backface-visibility: hidden;
+    border-radius: 5px;
+  }
+  .card-front {
+    background: white;
+    transform: rotateY(180deg);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-size: 12px;
+    color: black;
+  }
+  .card-front img {
+    width: 70px;
+    height: 70px;
+    border-radius: 5px;
+  }
+  .card-back {
+    background: pink;
+  }
+  table {
+    margin: 20px auto;
+    border-collapse: collapse;
+    width: 90%;
+    max-width: 500px;
+    background-color: #444;
+  }
+  table, th, td {
+    border: 1px solid #777;
+  }
+  th, td {
+    padding: 6px;
+    font-size: 14px;
+  }
+  @media (min-width: 600px) {
+    .card {
+      width: 100px;
+      height: 120px;
+    }
+    .card-front img {
+      width: 80px;
+      height: 80px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<h1>Juego de Memoria</h1>
+
+<div class="controls">
+  <button onclick="startGame('facil')">Fácil</button>
+  <button onclick="startGame('media')">Media</button>
+  <button onclick="startGame('dificil')">Difícil</button>
+</div>
+
+<div id="game" class="game-board"></div>
+
+<div class="controls">
+  <button id="time">Tiempo: 0s</button>
+  <button id="pairs">Pares: 0/0</button>
+  <button onclick="startGame(currentDifficulty)">Reiniciar</button>
+</div>
+
+<h2>Ranking</h2>
+<table id="ranking">
+  <tr>
+    <th>Dificultad</th>
+    <th>Tiempo</th>
+    <th>Movimientos</th>
+    <th>Jugador</th>
+  </tr>
+</table>
+
+<script>
+const images = [
+  {name: "Power", url: "https://xatimg.com/image/VUbpCWb4L7yW.jpg"},
+  {name: "Sakura", url: "https://xatimg.com/image/KzwPdcMSLndw.jpg"},
+  {name: "Vegueta - Bulma", url: "https://xatimg.com/image/1y9yzrvN7IRr.jpg"},
+  {name: "FairyTail", url: "https://xatimg.com/image/f0HAHNG3yXFK.jpg"},
+  {name: "Gabimaru", url: "https://xatimg.com/image/iaOekuqYXvjE.jpg"},
+  {name: "Gara", url: "https://xatimg.com/image/cE2jLMpkRnkj.jpg"},
+  {name: "Goku", url: "https://xatimg.com/image/WJKRAbuwesSI.jpg"},
+  {name: "Inoske", url: "https://xatimg.com/image/Znh4aqs4n3im.jpg"},
+  {name: "Inumaki", url: "https://xatimg.com/image/lmpBuZwglmp5.jpg"},
+  {name: "Itachi", url: "https://xatimg.com/image/DuJymE6wMMUY.jpg"},
+  {name: "Kakashi", url: "https://xatimg.com/image/hs58BGtShh0I.jpg"},
+  {name: "Meliodas", url: "https://xatimg.com/image/cJIjpgElqaiZ.jpg"},
+  {name: "Mitsuri", url: "https://xatimg.com/image/hU9uZJgfXWB0.jpg"},
+  {name: "Momo", url: "https://xatimg.com/image/gPJt2FOoxwH0.jpg"},
+  {name: "Nezuko", url: "https://xatimg.com/image/Jeb117IKpVFt.jpg"},
+  {name: "Obanai", url: "https://xatimg.com/image/3WZN3OxmhfLx.jpg"},
+  {name: "Pochita", url: "https://xatimg.com/image/lBsNgNUXtdiE.jpg"},
+  {name: "Jujutsu Kaisen", url: "https://xatimg.com/image/Cic0UTAtwRHY.jpg"},
+  {name: "Satoru", url: "https://xatimg.com/image/JfOGwC3NespJ.jpg"},
+  {name: "Shampo", url: "https://xatimg.com/image/l8ZGXrHnrmPg.jpg"},
+  {name: "Tanjiro", url: "https://xatimg.com/image/UXy4EXbwoFx0.jpg"},
+  {name: "Vegueta", url: "https://xatimg.com/image/QnIvWj3eLAP0.jpg"}
+];
+
+let currentDifficulty = "facil";
+let firstCard = null;
+let lockBoard = false;
+let matches = 0;
+let moves = 0;
+let totalPairs = 0;
+let timer;
+let timeElapsed = 0;
+
+function startGame(difficulty) {
+  currentDifficulty = difficulty;
+  let numPairs = difficulty === 'facil' ? 7 : difficulty === 'media' ? 10 : 13;
+  const selectedImages = images.sort(() => 0.5 - Math.random()).slice(0, numPairs);
+  const cards = [...selectedImages, ...selectedImages].sort(() => 0.5 - Math.random());
+
+  const board = document.getElementById("game");
+  board.innerHTML = "";
+  board.style.gridTemplateColumns = `repeat(${Math.ceil(Math.sqrt(cards.length))}, 1fr)`;
+
+  matches = 0;
+  moves = 0;
+  totalPairs = numPairs;
+  document.getElementById("pairs").innerText = `Pares: 0/${totalPairs}`;
+  clearInterval(timer);
+  timeElapsed = 0;
+  document.getElementById("time").innerText = "Tiempo: 0s";
+  timer = setInterval(() => {
+    timeElapsed++;
+    document.getElementById("time").innerText = `Tiempo: ${timeElapsed}s`;
+  }, 1000);
+
+  cards.forEach((cardData, index) => {
+    const card = document.createElement("div");
+    card.classList.add("card");
+    card.innerHTML = `
+      <div class="card-inner" onclick="flipCard(this, '${cardData.name}')">
+        <div class="card-front">
+          <img src="${cardData.url}" alt="${cardData.name}">
+          <div>${cardData.name}</div>
+        </div>
+        <div class="card-back"></div>
+      </div>
+    `;
+    board.appendChild(card);
+  });
+}
+
+function flipCard(cardInner, name) {
+  if (lockBoard || cardInner.classList.contains("flipped")) return;
+
+  cardInner.parentElement.classList.add("flipped");
+
+  if (!firstCard) {
+    firstCard = {element: cardInner, name: name};
+  } else {
+    moves++;
+    if (firstCard.name === name) {
+      matches++;
+      document.getElementById("pairs").innerText = `Pares: ${matches}/${totalPairs}`;
+      firstCard = null;
+      if (matches === totalPairs) endGame();
+    } else {
+      lockBoard = true;
+      setTimeout(() => {
+        firstCard.element.parentElement.classList.remove("flipped");
+        cardInner.parentElement.classList.remove("flipped");
+        firstCard = null;
+        lockBoard = false;
+      }, 1000);
+    }
+  }
+}
+
+function endGame() {
+  clearInterval(timer);
+  const player = prompt("¡Ganaste! Ingresa tu nombre:");
+  const rankingTable = document.getElementById("ranking");
+  const row = rankingTable.insertRow(-1);
+  row.insertCell(0).innerText = currentDifficulty;
+  row.insertCell(1).innerText = `${timeElapsed}s`;
+  row.insertCell(2).innerText = moves;
+  row.insertCell(3).innerText = player || "Anónimo";
+}
+</script>
+
+</body>
+</html>
